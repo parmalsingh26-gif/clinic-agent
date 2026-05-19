@@ -1,0 +1,7 @@
+node_modules/
+.env
+clinic.db
+*.log
+dist/
+build/
+.DS_Store

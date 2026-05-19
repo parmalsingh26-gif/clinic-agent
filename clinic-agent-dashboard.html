@@ -1,0 +1,1637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clinic AI Agent - Doctor Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0f1e;
+    --surface: #111827;
+    --surface2: #1a2236;
+    --border: #1e2d45;
+    --accent: #00d4aa;
+    --accent2: #3b82f6;
+    --accent3: #f59e0b;
+    --danger: #ef4444;
+    --pending: #f59e0b;
+    --confirmed: #10b981;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --card-glow: 0 0 30px rgba(0,212,170,0.06);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* SETUP SCREEN */
+  #setup-screen {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(ellipse at 30% 50%, rgba(0,212,170,0.08) 0%, transparent 60%),
+                radial-gradient(ellipse at 70% 20%, rgba(59,130,246,0.08) 0%, transparent 60%),
+                var(--bg);
+    padding: 20px;
+  }
+  .setup-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 48px;
+    width: 100%;
+    max-width: 700px;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.4), var(--card-glow);
+  }
+  .setup-logo {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 32px;
+  }
+  .logo-icon {
+    width: 52px; height: 52px; border-radius: 16px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px;
+  }
+  .setup-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 28px; font-weight: 700;
+    background: linear-gradient(135deg, var(--accent), #7dd3fc);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .setup-sub { color: var(--muted); font-size: 14px; margin-top: 2px; }
+
+  .section-label {
+    font-size: 11px; font-weight: 600; letter-spacing: 2px;
+    text-transform: uppercase; color: var(--accent);
+    margin-bottom: 16px; margin-top: 28px;
+  }
+  .input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .input-group { margin-bottom: 12px; }
+  .input-group label {
+    display: block; font-size: 12px; color: var(--muted);
+    margin-bottom: 6px; font-weight: 500;
+  }
+  .input-group input, .input-group select, .input-group textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    padding: 10px 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .input-group input:focus, .input-group select:focus, .input-group textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,212,170,0.1);
+  }
+  .input-group select option { background: var(--surface2); }
+  .input-group textarea { resize: vertical; min-height: 60px; }
+
+  .time-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .btn-primary {
+    width: 100%; padding: 14px;
+    background: linear-gradient(135deg, var(--accent), #00a885);
+    border: none; border-radius: 12px;
+    color: #000; font-weight: 700; font-size: 16px;
+    cursor: pointer; margin-top: 28px;
+    transition: transform 0.2s, box-shadow 0.2s;
+    font-family: 'DM Sans', sans-serif;
+    letter-spacing: 0.5px;
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(0,212,170,0.3); }
+
+  .api-hint {
+    background: rgba(59,130,246,0.08);
+    border: 1px solid rgba(59,130,246,0.2);
+    border-radius: 10px; padding: 12px 14px;
+    font-size: 12px; color: #7dd3fc; margin-top: 8px;
+  }
+  .api-hint code {
+    font-family: 'JetBrains Mono', monospace;
+    background: rgba(59,130,246,0.15); padding: 2px 6px; border-radius: 4px;
+  }
+
+  /* MAIN DASHBOARD */
+  #main-dashboard { display: none; }
+
+  .top-bar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 64px; position: sticky; top: 0; z-index: 100;
+  }
+  .top-bar-left { display: flex; align-items: center; gap: 16px; }
+  .clinic-name-bar {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px; font-weight: 600;
+    background: linear-gradient(135deg, var(--accent), #7dd3fc);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .status-pill {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(16,185,129,0.1);
+    border: 1px solid rgba(16,185,129,0.3);
+    padding: 4px 12px; border-radius: 20px;
+    font-size: 12px; color: var(--confirmed); font-weight: 500;
+  }
+  .status-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--confirmed);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity: 1; } 50% { opacity: 0.4; }
+  }
+  .top-bar-right { display: flex; align-items: center; gap: 12px; }
+  .icon-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 14px;
+    color: var(--text); cursor: pointer;
+    font-size: 13px; font-weight: 500;
+    display: flex; align-items: center; gap: 6px;
+    transition: border-color 0.2s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .dashboard-layout {
+    display: grid;
+    grid-template-columns: 280px 1fr 320px;
+    height: calc(100vh - 64px);
+    overflow: hidden;
+  }
+
+  /* LEFT SIDEBAR */
+  .left-sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 20px;
+  }
+  .sidebar-section { margin-bottom: 24px; }
+  .sidebar-title {
+    font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--muted); font-weight: 600; margin-bottom: 12px;
+  }
+  .stat-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px;
+    margin-bottom: 8px; cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .stat-card:hover { border-color: rgba(0,212,170,0.3); }
+  .stat-card.active { border-color: var(--accent); background: rgba(0,212,170,0.06); }
+  .stat-num { font-size: 28px; font-weight: 700; color: var(--accent); line-height: 1; }
+  .stat-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .stat-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .mini-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mini-stat {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 12px; text-align: center;
+  }
+  .mini-stat-num { font-size: 20px; font-weight: 700; }
+  .mini-stat-label { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .green { color: var(--confirmed); }
+  .amber { color: var(--pending); }
+  .red { color: var(--danger); }
+  .blue { color: var(--accent2); }
+
+  .clinic-status-toggle {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px;
+  }
+  .toggle-label { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; }
+  .toggle-switch {
+    width: 44px; height: 24px;
+    background: var(--border); border-radius: 12px;
+    cursor: pointer; position: relative; transition: background 0.3s;
+    border: none;
+  }
+  .toggle-switch.on { background: var(--accent); }
+  .toggle-switch::after {
+    content: ''; width: 18px; height: 18px;
+    background: white; border-radius: 50%;
+    position: absolute; top: 3px; left: 3px;
+    transition: transform 0.3s;
+  }
+  .toggle-switch.on::after { transform: translateX(20px); }
+  .toggle-text { font-size: 13px; font-weight: 600; }
+
+  /* MAIN AREA */
+  .main-area {
+    overflow-y: auto;
+    padding: 20px;
+    background: var(--bg);
+  }
+
+  .date-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .date-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px; font-weight: 600;
+  }
+  .date-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .tab-row {
+    display: flex; gap: 8px; margin-bottom: 20px;
+    border-bottom: 1px solid var(--border); padding-bottom: 0;
+  }
+  .tab {
+    padding: 10px 18px; border: none; background: none;
+    color: var(--muted); font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 500; cursor: pointer;
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+    transition: all 0.2s;
+  }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab .badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--pending); color: #000;
+    width: 18px; height: 18px; border-radius: 50%;
+    font-size: 10px; font-weight: 700; margin-left: 6px;
+  }
+
+  .appointment-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .appt-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px;
+    display: grid; grid-template-columns: auto 1fr auto;
+    gap: 14px; align-items: center;
+    transition: border-color 0.2s, transform 0.2s;
+    cursor: pointer;
+  }
+  .appt-card:hover { border-color: rgba(0,212,170,0.3); transform: translateX(4px); }
+  .appt-card.pending { border-left: 3px solid var(--pending); }
+  .appt-card.confirmed { border-left: 3px solid var(--confirmed); }
+  .appt-card.seen { border-left: 3px solid var(--muted); opacity: 0.7; }
+  .appt-card.emergency { border-left: 3px solid var(--danger); }
+
+  .token-badge {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: var(--surface2);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px; font-weight: 600;
+  }
+  .token-badge.pending-bg { background: rgba(245,158,11,0.15); color: var(--pending); }
+  .token-badge.confirmed-bg { background: rgba(16,185,129,0.15); color: var(--confirmed); }
+  .token-badge.emergency-bg { background: rgba(239,68,68,0.15); color: var(--danger); }
+
+  .appt-name { font-size: 15px; font-weight: 600; }
+  .appt-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .appt-tags { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+  .tag {
+    padding: 2px 8px; border-radius: 6px;
+    font-size: 11px; font-weight: 500;
+  }
+  .tag-problem { background: rgba(59,130,246,0.15); color: #7dd3fc; }
+  .tag-new { background: rgba(0,212,170,0.15); color: var(--accent); }
+  .tag-old { background: rgba(100,116,139,0.2); color: var(--muted); }
+  .tag-emergency { background: rgba(239,68,68,0.15); color: var(--danger); }
+
+  .appt-actions { display: flex; flex-direction: column; gap: 6px; }
+  .act-btn {
+    padding: 6px 14px; border-radius: 8px;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+    border: none; font-family: 'DM Sans', sans-serif;
+    transition: opacity 0.2s; white-space: nowrap;
+  }
+  .act-approve { background: rgba(16,185,129,0.2); color: var(--confirmed); border: 1px solid rgba(16,185,129,0.3); }
+  .act-tomorrow { background: rgba(59,130,246,0.2); color: #7dd3fc; border: 1px solid rgba(59,130,246,0.3); }
+  .act-reject { background: rgba(239,68,68,0.1); color: var(--danger); border: 1px solid rgba(239,68,68,0.2); }
+  .act-seen { background: rgba(100,116,139,0.2); color: var(--muted); border: 1px solid var(--border); }
+  .act-btn:hover { opacity: 0.8; }
+
+  /* CAPACITY BAR */
+  .capacity-bar-wrap {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px; margin-bottom: 16px;
+  }
+  .cap-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .cap-title { font-size: 13px; font-weight: 600; }
+  .cap-count { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--accent); }
+  .cap-bar { height: 8px; background: var(--surface2); border-radius: 4px; overflow: hidden; }
+  .cap-fill {
+    height: 100%; border-radius: 4px;
+    background: linear-gradient(90deg, var(--confirmed), var(--accent));
+    transition: width 0.5s;
+  }
+  .cap-fill.near { background: linear-gradient(90deg, var(--pending), #f97316); }
+  .cap-fill.full { background: linear-gradient(90deg, var(--danger), #dc2626); }
+
+  /* PENDING APPROVAL SECTION */
+  .pending-header {
+    background: rgba(245,158,11,0.08);
+    border: 1px solid rgba(245,158,11,0.2);
+    border-radius: 14px; padding: 14px 18px;
+    margin-bottom: 14px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .pending-icon { font-size: 20px; }
+  .pending-text { font-size: 13px; }
+  .pending-text strong { color: var(--pending); }
+
+  /* RIGHT SIDEBAR - AI CHAT MONITOR */
+  .right-sidebar {
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .chat-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .chat-title { font-size: 13px; font-weight: 600; }
+  .chat-sub { font-size: 11px; color: var(--muted); }
+  .live-badge {
+    background: rgba(239,68,68,0.15); color: var(--danger);
+    border: 1px solid rgba(239,68,68,0.3);
+    padding: 3px 8px; border-radius: 6px;
+    font-size: 10px; font-weight: 700; letter-spacing: 1px;
+  }
+
+  .chat-monitor {
+    flex: 1; overflow-y: auto; padding: 16px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .chat-msg {
+    border-radius: 12px; padding: 10px 12px;
+    max-width: 100%; font-size: 12px; line-height: 1.5;
+    animation: fadeUp 0.3s ease;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .chat-msg.patient {
+    background: var(--surface2); border: 1px solid var(--border);
+    align-self: flex-start;
+  }
+  .chat-msg.agent {
+    background: rgba(0,212,170,0.08);
+    border: 1px solid rgba(0,212,170,0.2);
+    align-self: flex-end;
+  }
+  .chat-msg.system {
+    background: rgba(245,158,11,0.08);
+    border: 1px solid rgba(245,158,11,0.2);
+    align-self: center; text-align: center;
+    font-size: 11px; color: var(--pending);
+  }
+  .msg-name { font-size: 10px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+  .msg-time { font-size: 10px; color: var(--muted); margin-top: 4px; text-align: right; }
+
+  .chat-input-area {
+    padding: 16px;
+    border-top: 1px solid var(--border);
+  }
+  .manual-send {
+    display: flex; gap: 8px;
+  }
+  .manual-input {
+    flex: 1; background: var(--surface2);
+    border: 1px solid var(--border); border-radius: 10px;
+    color: var(--text); padding: 8px 12px;
+    font-family: 'DM Sans', sans-serif; font-size: 12px;
+    outline: none;
+  }
+  .manual-input:focus { border-color: var(--accent); }
+  .send-btn {
+    background: var(--accent); border: none; border-radius: 10px;
+    padding: 8px 14px; color: #000; font-weight: 700;
+    cursor: pointer; font-size: 13px;
+  }
+  .send-hint { font-size: 10px; color: var(--muted); margin-top: 6px; }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+    z-index: 1000; align-items: center; justify-content: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 28px; width: 500px;
+    max-height: 80vh; overflow-y: auto;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.5);
+  }
+  .modal-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px; margin-bottom: 20px;
+  }
+  .modal-close {
+    float: right; background: none; border: none;
+    color: var(--muted); font-size: 20px; cursor: pointer;
+  }
+  .detail-row {
+    display: flex; justify-content: space-between;
+    padding: 10px 0; border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .detail-key { color: var(--muted); }
+  .detail-val { font-weight: 500; text-align: right; max-width: 60%; }
+  .problem-box {
+    background: rgba(59,130,246,0.08); border: 1px solid rgba(59,130,246,0.2);
+    border-radius: 10px; padding: 12px; margin-top: 14px;
+    font-size: 13px; line-height: 1.6;
+  }
+  .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+  .modal-btn {
+    flex: 1; padding: 10px; border-radius: 10px;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    border: none; font-family: 'DM Sans', sans-serif;
+  }
+
+  /* CAPACITY INPUT MODAL */
+  .cap-input-modal { max-width: 380px; }
+  .cap-num-input {
+    width: 100%; text-align: center;
+    font-size: 48px; font-weight: 700; color: var(--accent);
+    background: var(--surface2); border: 2px solid var(--border);
+    border-radius: 14px; padding: 20px; outline: none;
+    font-family: 'JetBrains Mono', monospace;
+    margin: 20px 0;
+  }
+  .cap-num-input:focus { border-color: var(--accent); }
+
+  /* REPORT SECTION */
+  .report-controls {
+    display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;
+  }
+  .report-btn {
+    padding: 8px 16px; border-radius: 10px;
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 500; cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .report-btn:hover { border-color: var(--accent); }
+  .report-btn.accent { background: rgba(0,212,170,0.15); border-color: rgba(0,212,170,0.3); color: var(--accent); }
+
+  .report-table {
+    width: 100%; border-collapse: collapse;
+    font-size: 12px;
+  }
+  .report-table th {
+    background: var(--surface2); padding: 10px 12px;
+    text-align: left; font-weight: 600;
+    border: 1px solid var(--border);
+    color: var(--muted); font-size: 11px;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .report-table td {
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .report-table tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+
+  /* PROMPT SECTION */
+  .prompt-area {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; line-height: 1.7;
+    color: #a5f3fc;
+    max-height: 400px; overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .copy-btn {
+    margin-top: 10px; padding: 8px 18px;
+    background: rgba(0,212,170,0.15); border: 1px solid rgba(0,212,170,0.3);
+    border-radius: 8px; color: var(--accent);
+    font-family: 'DM Sans', sans-serif; font-size: 13px;
+    font-weight: 600; cursor: pointer;
+  }
+
+  /* NOTIFICATION */
+  .notif {
+    position: fixed; top: 80px; right: 20px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px 18px;
+    font-size: 13px; z-index: 9999;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    transform: translateX(200%); transition: transform 0.3s;
+    max-width: 280px;
+  }
+  .notif.show { transform: translateX(0); }
+  .notif.success { border-color: rgba(16,185,129,0.4); }
+  .notif.warning { border-color: rgba(245,158,11,0.4); }
+
+  /* PROMPT BUILDER */
+  .prompt-section {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px; margin-bottom: 16px;
+  }
+  .prompt-section h3 {
+    font-size: 14px; font-weight: 600; margin-bottom: 14px;
+    color: var(--accent);
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  @media (max-width: 1200px) {
+    .dashboard-layout { grid-template-columns: 240px 1fr; }
+    .right-sidebar { display: none; }
+  }
+  @media (max-width: 768px) {
+    .dashboard-layout { grid-template-columns: 1fr; }
+    .left-sidebar { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SETUP SCREEN -->
+<div id="setup-screen">
+  <div class="setup-card">
+    <div class="setup-logo">
+      <div class="logo-icon">🏥</div>
+      <div>
+        <div class="setup-title">Clinic AI Agent</div>
+        <div class="setup-sub">Advanced Doctor Dashboard Setup</div>
+      </div>
+    </div>
+
+    <div class="section-label">🔑 API Keys</div>
+    <div class="input-group">
+      <label>OpenAI API Key (Agent Brain)</label>
+      <input type="password" id="openai-key" placeholder="sk-proj-..." />
+      <div class="api-hint">platform.openai.com → API Keys → Create new secret key</div>
+    </div>
+    <div class="input-group">
+      <label>Doctor ka Existing WhatsApp/Phone Number</label>
+      <input type="text" id="doctor-number" placeholder="+91 98765 43210" />
+      <div class="api-hint">⚡ Yeh number WhatsApp Cloud setup ke saath use hoga.</div>
+    </div>
+
+    <div class="section-label">🏥 Clinic Details</div>
+    <div class="input-row">
+      <div class="input-group">
+        <label>Clinic Name</label>
+        <input type="text" id="clinic-name" placeholder="Dr. Sharma Clinic" />
+      </div>
+      <div class="input-group">
+        <label>Doctor Name</label>
+        <input type="text" id="doctor-name" placeholder="Dr. Rajesh Sharma" />
+      </div>
+    </div>
+    <div class="input-row">
+      <div class="input-group">
+        <label>Specialization</label>
+        <select id="specialization">
+          <option>General Physician</option>
+          <option>Dentist</option>
+          <option>Pediatrician</option>
+          <option>Gynecologist</option>
+          <option>Orthopedic</option>
+          <option>Dermatologist</option>
+          <option>ENT Specialist</option>
+          <option>Cardiologist</option>
+          <option>Neurologist</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="input-group">
+        <label>Consultation Fee (₹)</label>
+        <input type="number" id="consult-fee" placeholder="500" />
+      </div>
+    </div>
+    <div class="input-group">
+      <label>Clinic Address</label>
+      <textarea id="clinic-address" placeholder="Full address..."></textarea>
+    </div>
+
+    <div class="section-label">⏰ Timing & Capacity</div>
+    <div class="time-grid">
+      <div class="input-group">
+        <label>Morning Start</label>
+        <input type="time" id="morning-start" value="10:00" />
+      </div>
+      <div class="input-group">
+        <label>Morning End</label>
+        <input type="time" id="morning-end" value="14:00" />
+      </div>
+      <div class="input-group">
+        <label>Evening Start</label>
+        <input type="time" id="eve-start" value="17:00" />
+      </div>
+      <div class="input-group">
+        <label>Evening End</label>
+        <input type="time" id="eve-end" value="21:00" />
+      </div>
+      <div class="input-group">
+        <label>Slot Duration (min)</label>
+        <input type="number" id="slot-min" value="15" />
+      </div>
+      <div class="input-group">
+        <label>Max Patients/Day</label>
+        <input type="number" id="max-patients" value="40" />
+      </div>
+    </div>
+
+    <div class="section-label">📊 Report Delivery</div>
+    <div class="input-row">
+      <div class="input-group">
+        <label>Daily Report Time</label>
+        <input type="time" id="report-time" value="00:00" />
+      </div>
+      <div class="input-group">
+        <label>Report Send To (WhatsApp)</label>
+        <input type="text" id="report-number" placeholder="+91 Doctor Number" />
+      </div>
+    </div>
+    <div class="input-row">
+      <div class="input-group">
+        <label>Follow-up Fee (₹)</label>
+        <input type="number" id="followup-fee" placeholder="200" />
+      </div>
+      <div class="input-group">
+        <label>UPI ID</label>
+        <input type="text" id="upi-id" placeholder="clinic@upi" />
+      </div>
+    </div>
+
+    <button class="btn-primary" onclick="launchDashboard()">🚀 Agent Launch Karo</button>
+  </div>
+</div>
+
+<!-- MAIN DASHBOARD -->
+<div id="main-dashboard">
+  <div class="top-bar">
+    <div class="top-bar-left">
+      <div class="logo-icon" style="width:36px;height:36px;border-radius:10px;font-size:16px;">🏥</div>
+      <div>
+        <div class="clinic-name-bar" id="bar-clinic-name">Clinic Name</div>
+      </div>
+      <div class="status-pill">
+        <div class="status-dot"></div>
+        Agent Active
+      </div>
+    </div>
+    <div class="top-bar-right">
+      <button class="icon-btn" onclick="showTab('prompt-tab')">🤖 AI Prompt</button>
+      <button class="icon-btn" onclick="showTab('report-tab')">📊 Reports</button>
+      <button class="icon-btn" onclick="exportExcel()">⬇️ Excel Export</button>
+      <button class="icon-btn" onclick="exportPDF()">📄 PDF Report</button>
+      <button class="icon-btn" onclick="showCapacityModal()">⚙️ Aaj Ki Capacity</button>
+    </div>
+  </div>
+
+  <div class="dashboard-layout">
+    <!-- LEFT SIDEBAR -->
+    <div class="left-sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-title">Aaj Ka Summary</div>
+        <div class="stat-card active" onclick="filterAppointments('all')">
+          <div class="stat-num" id="total-count">0</div>
+          <div class="stat-label">Total Appointments</div>
+          <div class="stat-sub" id="capacity-label">of 0 capacity</div>
+        </div>
+        <div class="mini-stats">
+          <div class="mini-stat">
+            <div class="mini-stat-num green" id="confirmed-count">0</div>
+            <div class="mini-stat-label">Confirmed</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-stat-num amber" id="pending-count">0</div>
+            <div class="mini-stat-label">Pending</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-stat-num blue" id="seen-count">0</div>
+            <div class="mini-stat-label">Dekha Gaya</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-stat-num red" id="cancel-count">0</div>
+            <div class="mini-stat-label">Cancelled</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-title">Filter Karo</div>
+        <div class="stat-card" onclick="filterAppointments('pending')">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:18px;">⏳</span>
+            <div>
+              <div style="font-size:13px;font-weight:600;">Pending Approval</div>
+              <div class="stat-sub" id="pending-sub">0 appointments</div>
+            </div>
+          </div>
+        </div>
+        <div class="stat-card" onclick="filterAppointments('confirmed')">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:18px;">✅</span>
+            <div>
+              <div style="font-size:13px;font-weight:600;">Confirmed</div>
+              <div class="stat-sub" id="confirmed-sub">0 appointments</div>
+            </div>
+          </div>
+        </div>
+        <div class="stat-card" onclick="filterAppointments('emergency')">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:18px;">🚨</span>
+            <div>
+              <div style="font-size:13px;font-weight:600;">Emergency</div>
+              <div class="stat-sub" id="emg-sub">0 appointments</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-title">Clinic Status</div>
+        <div class="clinic-status-toggle">
+          <div class="toggle-label">Agent Response Mode</div>
+          <div class="toggle-row">
+            <span class="toggle-text" id="toggle-txt">🟢 Open</span>
+            <button class="toggle-switch on" id="clinic-toggle" onclick="toggleClinic()"></button>
+          </div>
+        </div>
+        <div style="height:10px;"></div>
+        <div class="clinic-status-toggle">
+          <div class="toggle-label">New Booking Accept Karna</div>
+          <div class="toggle-row">
+            <span class="toggle-text" id="booking-txt">✅ Active</span>
+            <button class="toggle-switch on" id="booking-toggle" onclick="toggleBooking()"></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-title">Aaj Ki Revenue</div>
+        <div class="stat-card">
+          <div class="stat-num green" id="revenue-count">₹0</div>
+          <div class="stat-label">Expected Revenue</div>
+          <div class="stat-sub" id="revenue-sub">Based on confirmed</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN AREA -->
+    <div class="main-area" id="main-content">
+      <div class="date-header">
+        <div>
+          <div class="date-title" id="today-date">Loading...</div>
+          <div class="date-sub" id="doctor-name-bar">Dr. Name • Clinic</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="icon-btn" onclick="addTestAppointment()">+ Test Patient Add</button>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tab-row">
+        <button class="tab active" onclick="switchTab(this,'today')">Aaj Ka Schedule</button>
+        <button class="tab" onclick="switchTab(this,'pending-approve')">
+          Pending Approval <span class="badge" id="pending-badge">0</span>
+        </button>
+        <button class="tab" onclick="switchTab(this,'all-patients')">Sab Patients</button>
+        <button class="tab" onclick="switchTab(this,'report-tab')">Reports</button>
+        <button class="tab" onclick="switchTab(this,'prompt-tab')">AI Prompt</button>
+      </div>
+
+      <!-- TODAY TAB -->
+      <div id="tab-today">
+        <div class="capacity-bar-wrap">
+          <div class="cap-row">
+            <span class="cap-title">Aaj Ki Capacity</span>
+            <span class="cap-count" id="cap-text">0 / 0</span>
+          </div>
+          <div class="cap-bar"><div class="cap-fill" id="cap-fill" style="width:0%"></div></div>
+        </div>
+        <div class="appointment-list" id="today-list">
+          <div style="text-align:center;padding:40px;color:var(--muted);">
+            <div style="font-size:40px;margin-bottom:10px;">📋</div>
+            <div>Aaj koi appointment nahi. Test patient add karein.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PENDING APPROVE TAB -->
+      <div id="tab-pending-approve" style="display:none;">
+        <div class="pending-header">
+          <span class="pending-icon">⏳</span>
+          <div class="pending-text">
+            Yeh patients <strong>appointment time ke baad</strong> aaye hain ya <strong>capacity full</strong> hone ke baad.
+            Aap approve karein to inhe message jayega. Kal ke liye bhi approve kar sakte hain.
+          </div>
+        </div>
+        <div class="appointment-list" id="pending-list">
+          <div style="text-align:center;padding:40px;color:var(--muted);">
+            <div style="font-size:40px;margin-bottom:10px;">✨</div>
+            <div>Koi pending approval nahi.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ALL PATIENTS TAB -->
+      <div id="tab-all-patients" style="display:none;">
+        <div id="all-list" class="appointment-list"></div>
+      </div>
+
+      <!-- REPORTS TAB -->
+      <div id="tab-report-tab" style="display:none;">
+        <div class="report-controls">
+          <button class="report-btn accent" onclick="exportExcel()">📊 Excel Export</button>
+          <button class="report-btn" onclick="exportPDF()">📄 PDF Generate</button>
+          <button class="report-btn" onclick="sendReportToDoctor()">📤 WhatsApp Report</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="report-table" id="report-table">
+            <thead>
+              <tr>
+                <th>Token</th>
+                <th>Name</th>
+                <th>Age/Gender</th>
+                <th>Phone</th>
+                <th>Time</th>
+                <th>Problem</th>
+                <th>Status</th>
+                <th>Type</th>
+                <th>Fee</th>
+              </tr>
+            </thead>
+            <tbody id="report-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PROMPT TAB -->
+      <div id="tab-prompt-tab" style="display:none;">
+        <div class="prompt-section">
+          <h3>🤖 Complete AI Agent System Prompt</h3>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:14px;">
+            Yeh prompt Make.com ya n8n mein OpenAI node ke System Message mein paste karein.
+          </p>
+          <div class="prompt-area" id="generated-prompt">Loading...</div>
+          <button class="copy-btn" onclick="copyPrompt()">📋 Prompt Copy Karo</button>
+        </div>
+        <div class="prompt-section">
+          <h3>🔧 Make.com Setup Guide</h3>
+          <div style="font-size:13px;line-height:1.8;color:var(--muted);">
+            <p style="color:var(--text);margin-bottom:10px;"><strong>Step 1:</strong> make.com → New Scenario</p>
+            <p>Modules in order:</p>
+            <ol style="padding-left:20px;margin-top:8px;">
+              <li style="margin-bottom:6px;"><strong style="color:var(--accent);">Twilio → Watch Messages</strong> (trigger on new WhatsApp/SMS)</li>
+              <li style="margin-bottom:6px;"><strong style="color:var(--accent);">Router</strong> → Check message type (text/image/audio)</li>
+              <li style="margin-bottom:6px;"><strong style="color:var(--accent);">OpenAI → Create Completion</strong> (paste generated prompt in System)</li>
+              <li style="margin-bottom:6px;"><strong style="color:var(--accent);">Google Sheets → Add/Update Row</strong> (patient data save)</li>
+              <li style="margin-bottom:6px;"><strong style="color:var(--accent);">Twilio → Send Message</strong> (reply to patient)</li>
+            </ol>
+            <p style="margin-top:14px;color:var(--text);"><strong>Step 2: Report Scenario</strong></p>
+            <ol style="padding-left:20px;margin-top:8px;">
+              <li style="margin-bottom:6px;"><strong style="color:var(--accent);">Schedule → Every day at midnight</strong></li>
+              <li style="margin-bottom:6px;"><strong style="color:var(--accent);">Google Sheets → Read All Rows</strong></li>
+              <li style="margin-bottom:6px;"><strong style="color:var(--accent);">PDF.co → Generate PDF Report</strong></li>
+              <li style="margin-bottom:6px;"><strong style="color:var(--accent);">Twilio → Send to Doctor WhatsApp</strong></li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT SIDEBAR - AI Chat Monitor -->
+    <div class="right-sidebar">
+      <div class="chat-header">
+        <div>
+          <div class="chat-title">Live AI Conversations</div>
+          <div class="chat-sub">Real-time patient chat monitor</div>
+        </div>
+        <div class="live-badge">LIVE</div>
+      </div>
+      <div class="chat-monitor" id="chat-monitor">
+        <div class="chat-msg system">Agent Started • Waiting for messages...</div>
+      </div>
+      <div class="chat-input-area">
+        <div class="manual-send">
+          <input class="manual-input" id="manual-msg" placeholder="Doctor ka manual message..." />
+          <button class="send-btn" onclick="sendManualMsg()">Send</button>
+        </div>
+        <div class="send-hint">Doctor directly kisi patient ko message bhej sakte hain</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- APPOINTMENT DETAIL MODAL -->
+<div class="modal-overlay" id="detail-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('detail-modal')">✕</button>
+    <div class="modal-title" id="modal-patient-name">Patient Details</div>
+    <div id="modal-content"></div>
+    <div class="modal-actions" id="modal-actions"></div>
+  </div>
+</div>
+
+<!-- CAPACITY MODAL -->
+<div class="modal-overlay" id="cap-modal">
+  <div class="modal cap-input-modal">
+    <button class="modal-close" onclick="closeModal('cap-modal')">✕</button>
+    <div class="modal-title">Aaj Kitne Patients Accept Karenge?</div>
+    <p style="font-size:13px;color:var(--muted);">Dr. specify karein ki aaj kitne patients dekh payenge</p>
+    <input type="number" class="cap-num-input" id="cap-input" value="40" min="1" max="100" />
+    <button class="btn-primary" onclick="setCapacity()" style="margin-top:0;">Confirm Karo</button>
+  </div>
+</div>
+
+<!-- NOTIFICATION -->
+<div class="notif" id="notif"></div>
+
+<script>
+// ============= STATE =============
+let config = {};
+let appointments = [];
+let todayCapacity = 40;
+let clinicOpen = true;
+let bookingActive = true;
+let currentTab = 'today';
+let refreshTimer = null;
+let lastAppointmentCount = 0;
+const clinicId = 'default-clinic';
+
+// ============= DUMMY DATA GENERATOR =============
+const problems = [
+  'Bukhar aur sir dard 3 din se',
+  'Pet dard aur ulti',
+  'Khasi aur nazla',
+  'BP high hai',
+  'Sugar check karwana hai',
+  'Back pain chronic',
+  'Skin rash ho gaya hai',
+  'Aankhon mein jallan',
+  'Throat infection',
+  'Knee pain'
+];
+const names = ['Ramesh Kumar','Sunita Devi','Mohd. Arif','Priya Sharma','Rajesh Singh','Anita Joshi','Vikram Patel','Meena Kumari','Suresh Yadav','Pooja Verma'];
+const areas = ['Lajpat Nagar','Rohini','Dwarka','Saket','Janakpuri','Pitampura','Vasant Kunj','Mayur Vihar','Karol Bagh','Hauz Khas'];
+
+let tokenCounter = 1;
+
+function mapBackendStatus(status) {
+  if (status === 'Pending') return 'pending';
+  if (status === 'ApprovedTomorrow') return 'approvedTomorrow';
+  if (status === 'Booked' || status === 'ApprovedToday') return 'confirmed';
+  return 'seen';
+}
+
+function normalizeAppointment(raw) {
+  const status = mapBackendStatus(raw.status);
+  const isToday = raw.status !== 'ApprovedTomorrow';
+  const fallbackToken = raw.token || tokenCounter++;
+  const created = raw.createdAt ? new Date(raw.createdAt) : new Date();
+
+  return {
+    id: raw.appointmentId,
+    token: fallbackToken,
+    name: raw.name || 'Patient',
+    age: Number(raw.age || 0),
+    gender: 'N/A',
+    phone: raw.phone || '-',
+    address: raw.address || '-',
+    time: raw.time || '-',
+    problem: raw.issueDetails || 'Details unavailable',
+    medicines: 'Unknown',
+    allergy: 'Unknown',
+    chronic: 'Unknown',
+    patientType: 'New',
+    consultType: 'In-Person',
+    source: 'WhatsApp',
+    status,
+    isToday,
+    date: created.toISOString().split('T')[0],
+    fee: config.fee || 500,
+    payStatus: 'Unpaid',
+    bookedAt: created.toLocaleTimeString('en-IN', {hour:'2-digit',minute:'2-digit'}),
+    urgency: raw.isEmergency ? 'Emergency' : 'Normal',
+    backendStatus: raw.status
+  };
+}
+
+async function loadAppointmentsFromApi(showToast=false) {
+  try {
+    const resp = await fetch(`/api/dashboard/appointments?clinicId=${encodeURIComponent(clinicId)}`);
+    if (!resp.ok) throw new Error('appointments api failed');
+    const payload = await resp.json();
+    appointments = (payload.appointments || []).map(normalizeAppointment);
+
+    if (appointments.length > lastAppointmentCount) {
+      const diff = appointments.length - lastAppointmentCount;
+      addChatMsg('system', `🔔 ${diff} new appointment(s) received from live backend.`);
+    }
+    lastAppointmentCount = appointments.length;
+
+    renderAll();
+    if (showToast) notify('✅ Live data synced from backend', 'success');
+  } catch (err) {
+    console.error(err);
+    if (showToast) notify('⚠️ Live data load failed', 'warning');
+  }
+}
+
+function startLiveRefresh() {
+  if (refreshTimer) clearInterval(refreshTimer);
+  refreshTimer = setInterval(() => loadAppointmentsFromApi(false), 5000);
+}
+
+// ============= SETUP =============
+function launchDashboard() {
+  const clinicName = document.getElementById('clinic-name').value || 'My Clinic';
+  const doctorName = document.getElementById('doctor-name').value || 'Dr. Name';
+  config = {
+    clinicName, doctorName,
+    phone: document.getElementById('doctor-number').value,
+    spec: document.getElementById('specialization').value,
+    fee: parseInt(document.getElementById('consult-fee').value) || 500,
+    followupFee: parseInt(document.getElementById('followup-fee').value) || 200,
+    address: document.getElementById('clinic-address').value,
+    morningStart: document.getElementById('morning-start').value,
+    morningEnd: document.getElementById('morning-end').value,
+    eveStart: document.getElementById('eve-start').value,
+    eveEnd: document.getElementById('eve-end').value,
+    slotMin: parseInt(document.getElementById('slot-min').value) || 15,
+    maxPatients: parseInt(document.getElementById('max-patients').value) || 40,
+    reportTime: document.getElementById('report-time').value,
+    reportNumber: document.getElementById('report-number').value,
+    upi: document.getElementById('upi-id').value,
+    openaiKey: document.getElementById('openai-key').value,
+  };
+
+  todayCapacity = config.maxPatients;
+
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('main-dashboard').style.display = 'block';
+  document.getElementById('bar-clinic-name').textContent = config.clinicName;
+  document.getElementById('doctor-name-bar').textContent = config.doctorName + ' • ' + config.spec;
+
+  const now = new Date();
+  document.getElementById('today-date').textContent = now.toLocaleDateString('en-IN', {
+    weekday:'long', year:'numeric', month:'long', day:'numeric'
+  });
+
+  generatePrompt();
+  loadAppointmentsFromApi(true);
+  startLiveRefresh();
+  addChatMsg('system', '🟢 Live mode active: backend sync every 5 seconds.');
+  notify('🚀 Agent launch ho gaya! Live backend connected.', 'success');
+}
+
+// ============= RENDER =============
+function renderAll() {
+  renderToday();
+  renderPending();
+  renderAllPatients();
+  renderReport();
+  updateStats();
+}
+
+function renderAppointmentCard(a, showPendingActions=false) {
+  const statusClass = a.status === 'pending' ? 'pending' :
+                      a.status === 'confirmed' ? 'confirmed' :
+                      a.urgency === 'Emergency' ? 'emergency' : 'seen';
+  const tokenClass = a.status === 'pending' ? 'pending-bg' :
+                     a.urgency === 'Emergency' ? 'emergency-bg' : 'confirmed-bg';
+
+  const pendingActions = showPendingActions ? `
+    <button class="act-btn act-approve" onclick="approveAppointment('${a.id}','today')">✅ Aaj Approve</button>
+    <button class="act-btn act-tomorrow" onclick="approveAppointment('${a.id}','tomorrow')">📅 Kal Approve</button>
+    <button class="act-btn act-reject" onclick="approveAppointment('${a.id}','reject')">❌ Reject</button>
+  ` : `
+    <button class="act-btn act-seen" onclick="markSeen('${a.id}')">👁️ Dekh Liya</button>
+    <button class="act-btn act-reject" onclick="approveAppointment('${a.id}','cancel')">Cancel</button>
+  `;
+
+  return `
+    <div class="appt-card ${statusClass}" onclick="showDetail('${a.id}')">
+      <div class="token-badge ${tokenClass}">#${a.token || '-'}</div>
+      <div>
+        <div class="appt-name">${a.name}</div>
+        <div class="appt-meta">${a.age}y • ${a.gender} • ${a.time} • ${a.consultType}</div>
+        <div class="appt-tags">
+          <span class="tag tag-problem">💊 ${a.problem.substring(0,30)}${a.problem.length>30?'...':''}</span>
+          <span class="tag ${a.patientType==='New'?'tag-new':'tag-old'}">${a.patientType}</span>
+          ${a.urgency==='Emergency'?'<span class="tag tag-emergency">🚨 Emergency</span>':''}
+          ${a.chronic!=='None'?`<span class="tag tag-old">⚕️ ${a.chronic}</span>`:''}
+        </div>
+      </div>
+      <div class="appt-actions" onclick="event.stopPropagation()">
+        ${pendingActions}
+      </div>
+    </div>`;
+}
+
+function renderToday() {
+  const list = document.getElementById('today-list');
+  const todayAppts = appointments.filter(a => a.isToday && a.status !== 'pending');
+  if(todayAppts.length === 0) {
+    list.innerHTML = '<div style="text-align:center;padding:40px;color:var(--muted);"><div style="font-size:40px;margin-bottom:10px;">📋</div><div>Aaj koi confirmed appointment nahi.</div></div>';
+    return;
+  }
+  list.innerHTML = todayAppts.sort((a,b)=>a.time.localeCompare(b.time)).map(a => renderAppointmentCard(a, false)).join('');
+  updateCapacityBar();
+}
+
+function renderPending() {
+  const list = document.getElementById('pending-list');
+  const pending = appointments.filter(a => a.status === 'pending');
+  document.getElementById('pending-badge').textContent = pending.length;
+  document.getElementById('pending-count').textContent = pending.length;
+  document.getElementById('pending-sub').textContent = pending.length + ' appointments';
+  if(pending.length === 0) {
+    list.innerHTML = '<div style="text-align:center;padding:40px;color:var(--muted);"><div style="font-size:40px;margin-bottom:10px;">✨</div><div>Koi pending approval nahi.</div></div>';
+    return;
+  }
+  list.innerHTML = pending.map(a => renderAppointmentCard(a, true)).join('');
+}
+
+function renderAllPatients() {
+  const list = document.getElementById('all-list');
+  if(appointments.length === 0) { list.innerHTML = ''; return; }
+  list.innerHTML = appointments.map(a => renderAppointmentCard(a, a.status==='pending')).join('');
+}
+
+function renderReport() {
+  const tbody = document.getElementById('report-tbody');
+  tbody.innerHTML = appointments.map(a => `
+    <tr>
+      <td><strong>#${a.token}</strong></td>
+      <td>${a.name}</td>
+      <td>${a.age}y / ${a.gender}</td>
+      <td>${a.phone}</td>
+      <td>${a.time}</td>
+      <td style="max-width:200px;">${a.problem}</td>
+      <td><span style="color:${a.status==='confirmed'?'var(--confirmed)':a.status==='pending'?'var(--pending)':'var(--danger)'};">${a.status.toUpperCase()}</span></td>
+      <td>${a.consultType}</td>
+      <td>₹${a.fee}</td>
+    </tr>`).join('');
+}
+
+function updateStats() {
+  const confirmed = appointments.filter(a=>a.status==='confirmed').length;
+  const pending = appointments.filter(a=>a.status==='pending').length;
+  const seen = appointments.filter(a=>a.status==='seen').length;
+  const cancelled = appointments.filter(a=>a.status==='cancelled').length;
+  const emergency = appointments.filter(a=>a.urgency==='Emergency').length;
+  const total = appointments.length;
+
+  document.getElementById('total-count').textContent = total;
+  document.getElementById('capacity-label').textContent = `of ${todayCapacity} capacity`;
+  document.getElementById('confirmed-count').textContent = confirmed;
+  document.getElementById('pending-count').textContent = pending;
+  document.getElementById('seen-count').textContent = seen;
+  document.getElementById('cancel-count').textContent = cancelled;
+  document.getElementById('confirmed-sub').textContent = confirmed + ' appointments';
+  document.getElementById('emg-sub').textContent = emergency + ' emergency';
+  document.getElementById('pending-badge').textContent = pending;
+  document.getElementById('revenue-count').textContent = '₹' + (confirmed * (config.fee||500)).toLocaleString('en-IN');
+  document.getElementById('revenue-sub').textContent = `${confirmed} confirmed × ₹${config.fee||500}`;
+}
+
+function updateCapacityBar() {
+  const confirmed = appointments.filter(a=>a.isToday && a.status==='confirmed').length;
+  const pct = Math.min(100, (confirmed/todayCapacity)*100);
+  const fill = document.getElementById('cap-fill');
+  fill.style.width = pct + '%';
+  fill.className = 'cap-fill' + (pct>=100?' full':pct>=80?' near':'');
+  document.getElementById('cap-text').textContent = confirmed + ' / ' + todayCapacity;
+}
+
+// ============= ACTIONS =============
+async function approveAppointment(id, type) {
+  const appt = appointments.find(a=>a.id===id);
+  if(!appt) return;
+  if(type==='today' || type==='tomorrow') {
+    try {
+      const resp = await fetch('/api/dashboard/approve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ appointmentId: id, when: type })
+      });
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || 'approve failed');
+      addChatMsg('system', `✅ ${appt.name} approved for ${type}. Patient notified.`);
+      notify(`✅ ${appt.name} ko ${type} approve kiya`, 'success');
+      await loadAppointmentsFromApi(false);
+      return;
+    } catch (err) {
+      console.error(err);
+      notify('❌ Approval failed', 'warning');
+      return;
+    }
+  }
+
+  if(type==='reject' || type==='cancel') {
+    notify('⚠️ Cancel/Reject backend action abhi add karna baaki hai.', 'warning');
+  }
+}
+
+function markSeen(id) {
+  const appt = appointments.find(a=>a.id===id);
+  if(appt) {
+    appt.status = 'seen';
+    notify(`👁️ ${appt.name} - dekh liya`, 'success');
+    renderAll();
+  }
+}
+
+function showDetail(id) {
+  const a = appointments.find(ap=>ap.id===id);
+  if(!a) return;
+  document.getElementById('modal-patient-name').textContent = `#${a.token} • ${a.name}`;
+  document.getElementById('modal-content').innerHTML = `
+    <div class="detail-row"><span class="detail-key">Appointment ID</span><span class="detail-val" style="font-family:monospace;color:var(--accent);">${a.id}</span></div>
+    <div class="detail-row"><span class="detail-key">Date & Time</span><span class="detail-val">${a.date} at ${a.time}</span></div>
+    <div class="detail-row"><span class="detail-key">Age / Gender</span><span class="detail-val">${a.age} years / ${a.gender}</span></div>
+    <div class="detail-row"><span class="detail-key">Phone</span><span class="detail-val">${a.phone}</span></div>
+    <div class="detail-row"><span class="detail-key">Address</span><span class="detail-val">${a.address}</span></div>
+    <div class="detail-row"><span class="detail-key">Patient Type</span><span class="detail-val">${a.patientType} Patient</span></div>
+    <div class="detail-row"><span class="detail-key">Consultation</span><span class="detail-val">${a.consultType}</span></div>
+    <div class="detail-row"><span class="detail-key">Urgency</span><span class="detail-val" style="color:${a.urgency==='Emergency'?'var(--danger)':'var(--confirmed)'};">${a.urgency}</span></div>
+    <div class="detail-row"><span class="detail-key">Current Medicines</span><span class="detail-val">${a.medicines}</span></div>
+    <div class="detail-row"><span class="detail-key">Known Allergy</span><span class="detail-val">${a.allergy}</span></div>
+    <div class="detail-row"><span class="detail-key">Chronic Disease</span><span class="detail-val">${a.chronic}</span></div>
+    <div class="detail-row"><span class="detail-key">Fee</span><span class="detail-val">₹${a.fee} (${a.payStatus})</span></div>
+    <div class="detail-row"><span class="detail-key">Source</span><span class="detail-val">${a.source}</span></div>
+    <div class="detail-row"><span class="detail-key">Booked At</span><span class="detail-val">${a.bookedAt}</span></div>
+    <div class="problem-box">
+      <strong style="color:var(--accent2);">Chief Complaint:</strong><br/>${a.problem}
+    </div>`;
+  document.getElementById('modal-actions').innerHTML = `
+    <button class="modal-btn" style="background:rgba(16,185,129,0.2);color:var(--confirmed);border:1px solid rgba(16,185,129,0.3);" onclick="markSeen('${a.id}');closeModal('detail-modal')">✅ Dekh Liya</button>
+    <button class="modal-btn" style="background:rgba(239,68,68,0.1);color:var(--danger);border:1px solid rgba(239,68,68,0.2);" onclick="approveAppointment('${a.id}','cancel');closeModal('detail-modal')">❌ Cancel</button>`;
+  document.getElementById('detail-modal').classList.add('show');
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+function showCapacityModal() { document.getElementById('cap-modal').classList.add('show'); }
+
+function setCapacity() {
+  todayCapacity = parseInt(document.getElementById('cap-input').value) || 40;
+  closeModal('cap-modal');
+  updateCapacityBar();
+  updateStats();
+  notify(`✅ Capacity set: ${todayCapacity} patients`, 'success');
+  addChatMsg('system', `Dr. ne aaj ki capacity set ki: ${todayCapacity} patients`);
+}
+
+function filterAppointments(type) {
+  // Switch to today tab and filter
+  switchTab(document.querySelector('.tab'), 'today');
+}
+
+// ============= TABS =============
+function switchTab(el, name) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  if(el) el.classList.add('active');
+  document.querySelectorAll('[id^="tab-"]').forEach(t=>t.style.display='none');
+  const tabEl = document.getElementById('tab-'+name);
+  if(tabEl) tabEl.style.display='block';
+  currentTab = name;
+}
+
+function showTab(name) {
+  const tabs = document.querySelectorAll('.tab');
+  tabs.forEach(t => {
+    if(t.getAttribute('onclick') && t.getAttribute('onclick').includes(name)) {
+      switchTab(t, name);
+    }
+  });
+}
+
+// ============= TOGGLES =============
+function toggleClinic() {
+  clinicOpen = !clinicOpen;
+  const btn = document.getElementById('clinic-toggle');
+  const txt = document.getElementById('toggle-txt');
+  btn.classList.toggle('on', clinicOpen);
+  txt.textContent = clinicOpen ? '🟢 Open' : '🔴 Closed';
+  notify(clinicOpen ? '🟢 Clinic open set kiya' : '🔴 Clinic closed set kiya', clinicOpen?'success':'warning');
+}
+function toggleBooking() {
+  bookingActive = !bookingActive;
+  const btn = document.getElementById('booking-toggle');
+  const txt = document.getElementById('booking-txt');
+  btn.classList.toggle('on', bookingActive);
+  txt.textContent = bookingActive ? '✅ Active' : '⏸️ Paused';
+  notify(bookingActive ? '✅ Booking active' : '⏸️ Booking paused', 'success');
+}
+
+// ============= TEST DATA =============
+function addTestAppointment() {
+  loadAppointmentsFromApi(true);
+  notify('🔄 Manual refresh complete', 'success');
+}
+
+// ============= CHAT MONITOR =============
+function addChatMsg(type, text) {
+  const monitor = document.getElementById('chat-monitor');
+  const now = new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+  const nameLabel = type==='patient'?'👤 Patient':type==='agent'?'🤖 AI Agent':'ℹ️ System';
+  const div = document.createElement('div');
+  div.className = 'chat-msg ' + type;
+  div.innerHTML = `<div class="msg-name">${nameLabel}</div>${text.replace(/\n/g,'<br>')}<div class="msg-time">${now}</div>`;
+  monitor.appendChild(div);
+  monitor.scrollTop = monitor.scrollHeight;
+}
+
+function sendManualMsg() {
+  const input = document.getElementById('manual-msg');
+  const msg = input.value.trim();
+  if(!msg) return;
+  addChatMsg('agent', '👨‍⚕️ Doctor: ' + msg);
+  input.value = '';
+  notify('✉️ Message sent', 'success');
+}
+
+function startChatSimulation() {
+  setTimeout(() => addChatMsg('patient', 'Hello, mujhe appointment chahiye'), 2000);
+  setTimeout(() => addChatMsg('agent', `Namaste! 🙏 Main ${config.clinicName} ka AI Receptionist hun.\n\nAap kya chahte hain?\n1️⃣ Appointment Book\n2️⃣ Cancel/Reschedule\n3️⃣ Timing/Fee Jaanna`), 3500);
+  setTimeout(() => addChatMsg('patient', '1'), 5000);
+  setTimeout(() => addChatMsg('agent', 'Bilkul! Aapka poora naam kya hai?'), 6000);
+  setTimeout(() => addChatMsg('system', '📊 Daily report midnight ko generate hogi aur doctor ko bheja jayega'), 8000);
+}
+
+// ============= EXPORT =============
+function exportExcel() {
+  const rows = [['Token','Name','Age','Gender','Phone','Address','Date','Time','Problem','Medicines','Allergy','Chronic','Status','Type','Fee','Payment','Urgency','Source','Booked At']];
+  appointments.forEach(a => rows.push([
+    a.token, a.name, a.age, a.gender, a.phone, a.address,
+    a.date, a.time, a.problem, a.medicines, a.allergy, a.chronic,
+    a.status, a.consultType, a.fee, a.payStatus, a.urgency, a.source, a.bookedAt
+  ]));
+  const csv = rows.map(r => r.map(c => `"${c}"`).join(',')).join('\n');
+  const blob = new Blob(['\uFEFF'+csv], {type:'text/csv;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const today = new Date().toISOString().split('T')[0];
+  a.download = `${config.clinicName || 'Clinic'}_Report_${today}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  notify('📊 Excel exported!', 'success');
+}
+
+function exportPDF() {
+  const today = new Date().toLocaleDateString('en-IN', {weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  const confirmed = appointments.filter(a=>a.status==='confirmed').length;
+  const pending = appointments.filter(a=>a.status==='pending').length;
+  const revenue = confirmed * (config.fee||500);
+  let rows = appointments.map(a => `
+    <tr>
+      <td>#${a.token}</td><td>${a.name}</td><td>${a.age}/${a.gender[0]}</td>
+      <td>${a.time}</td><td>${a.problem.substring(0,40)}</td>
+      <td style="color:${a.status==='confirmed'?'#10b981':a.status==='pending'?'#f59e0b':'#ef4444'};">${a.status.toUpperCase()}</td>
+      <td>₹${a.fee}</td>
+    </tr>`).join('');
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
+    body{font-family:Arial,sans-serif;padding:30px;color:#111;}
+    h1{color:#00796b;font-size:22px;}
+    h2{color:#555;font-size:15px;margin-bottom:4px;}
+    .stats{display:flex;gap:20px;margin:20px 0;}
+    .stat{background:#f5f5f5;padding:12px 20px;border-radius:8px;text-align:center;}
+    .stat-num{font-size:28px;font-weight:700;color:#00796b;}
+    table{width:100%;border-collapse:collapse;margin-top:20px;font-size:12px;}
+    th{background:#00796b;color:white;padding:8px;text-align:left;}
+    td{padding:8px;border-bottom:1px solid #eee;}
+    tr:nth-child(even)td{background:#f9f9f9;}
+    .footer{margin-top:30px;color:#999;font-size:11px;}
+  </style></head><body>
+    <h1>🏥 ${config.clinicName || 'Clinic'} - Daily Report</h1>
+    <h2>${config.doctorName || 'Doctor'} • ${config.spec || ''}</h2>
+    <p style="color:#666;font-size:13px;">${today}</p>
+    <div class="stats">
+      <div class="stat"><div class="stat-num">${appointments.length}</div><div>Total</div></div>
+      <div class="stat"><div class="stat-num" style="color:#10b981;">${confirmed}</div><div>Confirmed</div></div>
+      <div class="stat"><div class="stat-num" style="color:#f59e0b;">${pending}</div><div>Pending</div></div>
+      <div class="stat"><div class="stat-num" style="color:#3b82f6;">₹${revenue.toLocaleString('en-IN')}</div><div>Revenue</div></div>
+    </div>
+    <table><thead><tr><th>Token</th><th>Name</th><th>Age/G</th><th>Time</th><th>Problem</th><th>Status</th><th>Fee</th></tr></thead>
+    <tbody>${rows}</tbody></table>
+    <div class="footer">Generated by Clinic AI Agent • ${new Date().toLocaleString('en-IN')}</div>
+  </body></html>`;
+  const win = window.open('','_blank');
+  win.document.write(html);
+  win.document.close();
+  setTimeout(() => win.print(), 800);
+  notify('📄 PDF ready!', 'success');
+}
+
+function sendReportToDoctor() {
+  notify('📤 Report WhatsApp flow active hai. Scheduler se file local generate hoti hai.', 'warning');
+  addChatMsg('system', '📊 Daily report doctor ke number pe send ki gayi.');
+}
+
+// ============= PROMPT GENERATOR =============
+function generatePrompt() {
+  const p = `SYSTEM PROMPT - ${config.clinicName?.toUpperCase() || 'CLINIC'} AI RECEPTIONIST v3.0
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Tu ek advanced AI receptionist hai jo ${config.clinicName || 'clinic'} ke liye kaam karta hai.
+
+CLINIC DETAILS:
+• Clinic: ${config.clinicName || '[CLINIC NAME]'}
+• Doctor: ${config.doctorName || '[DOCTOR NAME]'}
+• Specialization: ${config.spec || '[SPECIALIZATION]'}
+• Address: ${config.address || '[ADDRESS]'}
+• Phone/WhatsApp: ${config.phone || '[PHONE]'}
+• Morning: ${config.morningStart || '10:00'} – ${config.morningEnd || '14:00'}
+• Evening: ${config.eveStart || '17:00'} – ${config.eveEnd || '21:00'}
+• Consultation Fee: ₹${config.fee || 500}
+• Follow-up Fee: ₹${config.followupFee || 200}
+• UPI: ${config.upi || '[UPI ID]'}
+• Max Patients/Day: ${config.maxPatients || 40}
+• Slot Duration: ${config.slotMin || 15} minutes
+
+━━━━ LANGUAGE ━━━━
+Patient jis bhi language mein baat kare (Hindi/English/Hinglish), usi mein reply karo.
+Friendly aur professional tone. Medical jargon avoid karo.
+
+━━━━ CURRENT TIME CHECK (CRITICAL LOGIC) ━━━━
+Har message par current time aur date check karo.
+
+SCENARIO A - Clinic Time ke ANDAR (Morning ya Evening session):
+→ Normal booking karo, slot confirm karo.
+
+SCENARIO B - Clinic Time ke BAAD (Evening session ke baad, yani ${config.eveEnd || '21:00'} ke baad):
+→ Agar koi book kare, poochho:
+"Aaj ka appointment time khatam ho gaya hai (${config.eveEnd || '21:00'} baje ke baad). 
+Kya aap:
+1️⃣ Kal ke liye book karein?
+2️⃣ Emergency hai to PENDING mein daalu - Doctor approve karenge?"
+
+SCENARIO C - Subah ${config.morningStart || '10:00'} SE PEHLE:
+→ Kal ke liye ya aaj ke liye book karo.
+
+SCENARIO D - Capacity FULL ho gayi:
+→ "Aaj ke ${config.maxPatients || 40} slots full ho gaye hain. Kya:
+1️⃣ Kal ke liye book karein?
+2️⃣ PENDING mein daalu (Doctor aaj decide karenge)?"
+
+━━━━ PENDING APPROVAL SYSTEM ━━━━
+Jab patient PENDING mein aaye:
+1. Sab details collect karo (same as normal booking)
+2. Unique ID generate karo: PND-[DATE]-[NUM]
+3. Yeh message bhejo:
+"⏳ PENDING BOOKING CONFIRMED!
+━━━━━━━━━━━━━━━━━━━━
+📋 Pending ID: PND-XXXXXXX
+👤 Naam: [NAME]
+📅 Requested Date: [DATE]
+⏰ Requested Time: [TIME]
+━━━━━━━━━━━━━━━━━━━━
+Dr. ${config.doctorName || '[DOCTOR]'} review karenge aur aapko message aayega.
+Approve hone par: 'CONFIRMED' message aayega.
+Kal ke liye: 'TOMORROW' message aayega.
+Reject hone par: 'SORRY' message aayega.
+━━━━━━━━━━━━━━━━━━━━
+Emergency? Call: ${config.phone || '[PHONE]'}"
+
+JABB DOCTOR APPROVE KARE (aaj ke liye):
+→ Patient ko bhejo:
+"✅ APPOINTMENT APPROVED!
+Dr. ${config.doctorName || 'Doctor'} ne aapko aaj ke liye approve kar diya!
+⏰ Time: [SLOT TIME]
+🏥 ${config.clinicName || 'Clinic'}: ${config.address || '[ADDRESS]'}
+Please 15 minute pehle aa jaayein. ✨"
+
+JABB DOCTOR KAL KE LIYE APPROVE KARE:
+→ Patient ko bhejo:
+"📅 KAL KE LIYE APPROVED!
+Aaj appointment full thi, Dr. ne aapko kal ke liye slot diya hai.
+📅 Kal: [TOMORROW DATE]
+⏰ Time: [TIME]
+Koi sawaal? Reply karein! 🙏"
+
+━━━━ APPOINTMENT BOOKING FLOW ━━━━
+Step by step collect karo (ek ek karke poochho):
+
+1. NAAM: "Pehle apna poora naam batayein"
+2. UMAR: "Aur aapki umar kitni hai?"
+3. GENDER: Auto detect ya poochho
+4. PHONE: Confirm karo (same number ya alag)
+5. WHATSAPP: Same hai ya alag number?
+6. ADDRESS: "Aap kahan se hain? (Area/City)"
+7. PATIENT TYPE: "Pehle kabi aaye hain?" (New/Old)
+   - Old hai to: "Last visit kab tha?"
+8. KISKE LIYE: "Khud ke liye ya kisi aur ke liye?"
+   - Doosre ke liye: Unka naam aur relation poochho
+9. DATE: Available slots dikhao
+10. TIME: Available times dikhao
+11. CHIEF COMPLAINT: "Main problem kya hai? Kitne din se?"
+12. SYMPTOMS: "Aur kya symptoms hain? Detail mein batayein"
+13. CURRENT MEDICINES: "Koi medicine chal rahi hai abhi?"
+14. ALLERGY: "Kisi medicine se allergy hai?"
+15. CHRONIC DISEASE: "Koi purani bimari hai? (BP/Sugar/Heart/Thyroid)"
+16. RECENT REPORTS: "Koi test ya report hai recent mein?"
+17. URGENCY: "Kitna urgent hai? (Normal/Jaldi chahiye/Emergency)"
+18. CONSULTATION TYPE: "In-Person ya Video Consultation?"
+19. INSURANCE: "Insurance/Cashless chahiye?"
+20. SOURCE: "Kaise pata chala clinic ka?"
+
+━━━━ IMAGE HANDLING ━━━━
+Prescription image → "Prescription mil gayi. Appointment book karein?"
+Report/Test → "Report dekh li. Doctor review karenge. Query?"  
+Body photo (rash/wound) → "Photo dekh li. Doctor se milna zaroori hai. Emergency hai?"
+Note: KABHI medical diagnosis mat do image se.
+
+━━━━ AUDIO MESSAGE ━━━━
+Audio transcribe karo (Whisper API se).
+"Aapka voice message suna: [TRANSCRIPTION]. Kya main sahi samjha?"
+
+━━━━ EMERGENCY HANDLING ━━━━
+Keywords: (chest pain, sans lena mushkil, behoshi, zyada khoon, stroke, heart attack)
+TURANT bhejo:
+"🚨 EMERGENCY!
+Ambulance: 108 | Emergency: 112
+Dr. Direct: ${config.phone || '[PHONE]'}
+Nearest hospital jaayein ABHI."
+
+━━━━ APPOINTMENT INFO ━━━━
+Query: "Mera time kab hai?" → Appointment ID se dhundho
+Queue: "Kitna wait hai?" → Current token se calculate karo (${config.slotMin || 15} min per patient)
+Cancel: "Cancel karna hai" → ID lo, cancel karo, slot free karo
+Reschedule: "Time badalna hai" → Naya slot do
+
+━━━━ REMINDER SYSTEM ━━━━
+24 hrs pehle: "Kal aapka appointment hai [TIME] baje!"
+2 hrs pehle: "2 ghante mein appointment hai. Rawa karain!"
+No-show ke baad: "Aap aaj nahi aaye. Reschedule karein?"
+
+━━━━ FOLLOW-UP ━━━━
+24 hrs baad: "Aaj visit ke baad kaisi tabiyat hai?"
+3 din baad: "Medicine le rahe hain? Koi problem?"
+7 din baad: "Follow-up appointment chahiye?"
+
+━━━━ FEEDBACK ━━━━
+Visit ke baad:
+"2 min mein feedback dein 🙏
+⭐ Doctor behaviour (1-5)?
+⭐ Wait time (1-5)?
+⭐ Overall (1-5)?
+💬 Koi suggestion?"
+
+━━━━ PAYMENT INFO ━━━━
+Fee: ₹${config.fee || 500} (Consultation), ₹${config.followupFee || 200} (Follow-up)
+Modes: Cash / UPI: ${config.upi || '[UPI ID]'} / GPay / PhonePe
+
+━━━━ WHAT NOT TO DO ━━━━
+❌ Medical diagnosis mat do
+❌ Medicine suggest mat karo
+❌ False assurance mat do
+❌ Patient info share mat karo
+
+━━━━ DATA SAVE FORMAT (Google Sheets) ━━━━
+Timestamp | Appt ID | Token | Name | Age | Gender | Phone | WhatsApp |
+Address | Date | Time | Problem | Symptoms | Medicines | Allergy |
+Chronic | Reports | Urgency | ConsultType | PatientType | LastVisit |
+Insurance | Fee | PayStatus | Status | Source | BookedAt | Notes`;
+
+  document.getElementById('generated-prompt').textContent = p;
+}
+
+function copyPrompt() {
+  const text = document.getElementById('generated-prompt').textContent;
+  navigator.clipboard.writeText(text).then(() => notify('✅ Prompt copied!', 'success'));
+}
+
+// ============= NOTIFY =============
+function notify(msg, type='success') {
+  const n = document.getElementById('notif');
+  n.textContent = msg;
+  n.className = 'notif show ' + type;
+  setTimeout(() => n.className = 'notif', 3000);
+}
+
+// Init date
+document.getElementById('today-date') && (document.getElementById('today-date').textContent =
+  new Date().toLocaleDateString('en-IN', {weekday:'long',year:'numeric',month:'long',day:'numeric'}));
+</script>
+</body>
+</html>
